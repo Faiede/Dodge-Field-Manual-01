@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="Dodge — a minimal browser reflex game. Move the block, avoid the hazards, and chase your best score." />
+<title>Dodge — Field Manual 01</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23171514'/%3E%3Crect x='5' y='5' width='22' height='22' fill='%23F1EDE2'/%3E%3Crect x='12' y='12' width='8' height='8' fill='%23171514'/%3E%3C/svg%3E" />
+<link rel="preload" href="fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="fonts/barlow-600.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin />
+<style>
+  /* ---------- Typeface ---------- */
+  @font-face {
+    font-family: "Barlow";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("fonts/barlow-400.woff2") format("woff2");
+  }
+  @font-face {
+    font-family: "Barlow";
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url("fonts/barlow-500.woff2") format("woff2");
+  }
+  @font-face {
+    font-family: "Barlow";
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url("fonts/barlow-600.woff2") format("woff2");
+  }
+  @font-face {
+    font-family: "Barlow Condensed";
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url("fonts/barlow-condensed-600.woff2") format("woff2");
+  }
+  @font-face {
+    font-family: "Barlow Condensed";
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url("fonts/barlow-condensed-700.woff2") format("woff2");
+  }
+
+  /* ---------- Tokens ---------- */
+  :root {
+    --paper: #EFEBE1;
+    --paper-hi: #F7F4EC;
+    --ink: #171614;
+    --ink-2: #4E4A42;
+    --rule: rgba(23, 22, 20, 0.16);
+    --rule-strong: rgba(23, 22, 20, 0.42);
+    --accent: #DE3E1F;
+    --field: #141513;
+    --sans: "Barlow", "Helvetica Neue", Arial, sans-serif;
+    --display: "Barlow Condensed", "Arial Narrow", Arial, sans-serif;
+    --radius: 2px;
+    color-scheme: light;
+  }
+
+  /* ---------- Base ---------- */
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  svg { display: block; }
+
+  /* ---------- Shell ---------- */
+  .shell {
+    display: flex;
+    flex-direction: column;
+    width: min(100% - 40px, 1016px);
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin-inline: auto;
+    padding: 20px 0 24px;
+  }
+
+  /* ---------- Top bar ---------- */
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--rule-strong);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .brand-mark {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    background: var(--accent);
+  }
+  .brand-name {
+    font-family: var(--display);
+    font-size: 26px;
+    font-weight: 700;
+    line-height: .9;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+  .brand-sub {
+    margin-left: 4px;
+    padding-left: 14px;
+    border-left: 1px solid var(--rule-strong);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+  .stats {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+  }
+  .stat {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+  }
+  .stat + .stat {
+    margin-left: 18px;
+    padding-left: 18px;
+    border-left: 1px solid var(--rule);
+  }
+  .stat-label {
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+  .stat-value {
+    margin-top: 5px;
+    font-family: var(--display);
+    font-size: 30px;
+    font-weight: 600;
+    line-height: .9;
+    letter-spacing: .01em;
+    font-variant-numeric: tabular-nums;
+  }
+  .icon-btn {
+    display: none;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    margin-left: 2px;
+    padding: 0;
+    background: transparent;
+    border: 1px solid var(--rule-strong);
+    border-radius: var(--radius);
+    color: var(--ink);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+  }
+  .icon-btn svg { width: 17px; height: 17px; }
+  .icon-btn:hover { background: var(--ink); border-color: var(--ink); color: var(--paper-hi); }
+  .icon-btn:active { background: #0E0D0B; border-color: #0E0D0B; }
+  .icon-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* ---------- Workspace ---------- */
+  .workspace {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "panel field";
+    align-items: center;
+    column-gap: clamp(36px, 6vw, 72px);
+    padding-top: clamp(20px, 4vh, 36px);
+  }
+
+  /* ---------- Playfield ---------- */
+  .field-block {
+    grid-area: field;
+    position: relative;
+    width: clamp(300px, calc((100vh - 172px) * 0.75), 480px);
+    width: clamp(300px, calc((100dvh - 172px) * 0.75), 480px);
+  }
+  .field-wrap { position: relative; }
+
+  .reg {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border: 0 solid var(--rule-strong);
+    pointer-events: none;
+  }
+  .reg-tl { top: -5px; left: -5px; border-top-width: 1px; border-left-width: 1px; }
+  .reg-tr { top: -5px; right: -5px; border-top-width: 1px; border-right-width: 1px; }
+  .reg-bl { bottom: -5px; left: -5px; border-bottom-width: 1px; border-left-width: 1px; }
+  .reg-br { bottom: -5px; right: -5px; border-bottom-width: 1px; border-right-width: 1px; }
+
+  .field {
+    position: relative;
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+    background: var(--field);
+    border: 1px solid var(--ink);
+    border-radius: var(--radius);
+    transition: border-color 120ms ease, box-shadow 120ms ease;
+  }
+  .field.is-hit {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: ew-resize;
+  }
+
+  .field-caption {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 11px;
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- Result card (overlay) ---------- */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    padding: clamp(24px, 8%, 40px);
+    background: var(--paper);
+    color: var(--ink);
+    animation: overlay-in 150ms ease-out both;
+  }
+  .overlay.hidden { display: none; }
+  @keyframes overlay-in { from { opacity: 0; } }
+
+  .result-title {
+    margin: 10px 0 0;
+    font-family: var(--display);
+    font-size: clamp(34px, 5.2vw, 46px);
+    font-weight: 700;
+    line-height: .95;
+    letter-spacing: .01em;
+    text-transform: uppercase;
+  }
+  .result-rule {
+    width: 100%;
+    height: 1px;
+    margin: 20px 0 16px;
+    background: var(--rule-strong);
+  }
+  .result-label {
+    margin: 0;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+  .result-score {
+    margin: 6px 0 0;
+    font-family: var(--display);
+    font-size: clamp(64px, 9vw, 92px);
+    font-weight: 700;
+    line-height: .82;
+    letter-spacing: .01em;
+    font-variant-numeric: tabular-nums;
+  }
+  .result-best {
+    margin: 12px 0 0;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--ink-2);
+  }
+  .result-best span {
+    color: var(--ink);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- Panel ---------- */
+  .panel {
+    grid-area: panel;
+    max-width: 336px;
+  }
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+  .eyebrow::before {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    background: var(--accent);
+  }
+  .headline {
+    margin: 14px 0 0;
+    font-family: var(--display);
+    font-size: clamp(42px, 4.2vw, 52px);
+    font-weight: 600;
+    line-height: .95;
+    letter-spacing: .005em;
+    text-transform: uppercase;
+  }
+  .lede {
+    margin: 14px 0 0;
+    max-width: 38ch;
+    color: var(--ink-2);
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  .panel-rule {
+    height: 1px;
+    margin: 24px 0;
+    border: 0;
+    background: var(--rule);
+  }
+  .panel-section + .panel-section { margin-top: 20px; }
+
+  /* Controls legend */
+  .legend {
+    list-style: none;
+    margin: 10px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+  }
+  .legend li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 26px;
+  }
+  .keys {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    width: 140px;
+  }
+  .keys-sep {
+    margin: 0 2px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--ink-2);
+  }
+  kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--ink);
+    background: var(--paper-hi);
+    border: 1px solid var(--rule-strong);
+    border-bottom-width: 2px;
+    border-radius: 3px;
+  }
+  kbd svg { width: 13px; height: 13px; }
+  kbd.kbd-wide { width: 56px; }
+  .legend-text {
+    font-size: 14px;
+    line-height: 1.35;
+    color: var(--ink);
+  }
+
+  /* Scoring ledger */
+  .spec { margin: 10px 0 0; }
+  .spec > div {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding: 8px 0;
+    border-top: 1px solid var(--rule);
+  }
+  .spec > div:last-child { border-bottom: 1px solid var(--rule); }
+  .spec dt {
+    flex: none;
+    width: 58px;
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1.7;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+  .spec dd {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--ink);
+  }
+
+  /* ---------- Button ---------- */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    height: 46px;
+    padding: 0 22px;
+    background: var(--ink);
+    border: 1px solid var(--ink);
+    border-radius: var(--radius);
+    color: var(--paper-hi);
+    font-family: var(--sans);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: .01em;
+    white-space: nowrap;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition: background-color 120ms ease, border-color 120ms ease;
+  }
+  .btn svg { flex: none; width: 16px; height: 16px; }
+  .btn:hover { background: #2D2A24; border-color: #2D2A24; }
+  .btn:active { background: #0E0D0B; border-color: #0E0D0B; }
+  .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .btn-primary { width: 100%; margin-top: 26px; }
+  .overlay .btn { align-self: flex-start; margin-top: 22px; }
+
+  /* ---------- Small screens ---------- */
+  @media (max-width: 900px) {
+    .shell {
+      width: min(100% - 32px, 480px);
+      padding: 16px 0 28px;
+    }
+    .workspace {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "field" "panel";
+      align-items: start;
+      justify-items: center;
+      row-gap: 28px;
+      padding-top: 20px;
+    }
+    .field-block { width: min(100%, 440px); }
+    .panel { width: 100%; max-width: 440px; }
+    .headline { font-size: clamp(36px, 9vw, 46px); }
+    .btn-primary { display: none; }
+    .icon-btn { display: inline-flex; }
+  }
+  @media (max-width: 600px) {
+    .topbar { gap: 10px; }
+    .brand-sub { display: none; }
+    .stat + .stat { margin-left: 12px; padding-left: 12px; }
+    .stat-value { font-size: 26px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .overlay { animation: none; }
+    .btn, .icon-btn, .field { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name">Dodge</span>
+      <span class="brand-sub">Field manual 01</span>
+    </div>
+    <div class="stats" role="group" aria-label="Run statistics">
+      <div class="stat">
+        <span class="stat-label">Score</span>
+        <span class="stat-value" id="score">0</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Best</span>
+        <span class="stat-value" id="best">0</span>
+      </div>
+    </div>
+    <button class="icon-btn" id="restart-compact" type="button" aria-label="Restart run" title="Restart run">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+    </button>
+  </header>
+
+  <main class="workspace">
+    <section class="field-block" aria-label="Playfield">
+      <div class="field-wrap">
+        <span class="reg reg-tl" aria-hidden="true"></span>
+        <span class="reg reg-tr" aria-hidden="true"></span>
+        <span class="reg reg-bl" aria-hidden="true"></span>
+        <span class="reg reg-br" aria-hidden="true"></span>
+        <div class="field" id="field">
+          <canvas id="game" width="480" height="640" aria-label="Game field. Move the ivory block and avoid the hazard blocks falling from above."></canvas>
+          <div class="overlay hidden" id="overlay" role="dialog" aria-modal="true" aria-labelledby="over-title">
+            <p class="eyebrow">Run ended</p>
+            <h2 class="result-title" id="over-title">Game over</h2>
+            <div class="result-rule" aria-hidden="true"></div>
+            <p class="result-label">Final score</p>
+            <p class="result-score" id="final-score">0</p>
+            <p class="result-best">Best <span id="final-best">0</span></p>
+            <button class="btn" id="play-again" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+              <span>Play again</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="field-caption" aria-hidden="true">
+        <span>Fig. 01 — Playfield</span>
+        <span>480 × 640 / 3:4</span>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <p class="eyebrow">Endless reflex test</p>
+      <h1 class="headline">Blocks fall. Stay out of the way.</h1>
+      <p class="lede">Hazard blocks drop from the top and pick up speed the longer you last. One hit ends the run.</p>
+      <hr class="panel-rule" />
+
+      <section class="panel-section" aria-labelledby="controls-title">
+        <h2 class="eyebrow" id="controls-title">Controls</h2>
+        <ul class="legend">
+          <li>
+            <span class="keys">
+              <kbd><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg></kbd>
+              <kbd><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></kbd>
+              <span class="keys-sep" aria-hidden="true">/</span>
+              <kbd>A</kbd>
+              <kbd>D</kbd>
+            </span>
+            <span class="legend-text">Move left or right</span>
+          </li>
+          <li>
+            <span class="keys">
+              <kbd class="kbd-wide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 8 4 4-4 4"/><path d="m6 8-4 4 4 4"/><path d="M2 12h20"/></svg></kbd>
+            </span>
+            <span class="legend-text">Drag inside the field</span>
+          </li>
+        </ul>
+      </section>
+
+      <section class="panel-section" aria-labelledby="scoring-title">
+        <h2 class="eyebrow" id="scoring-title">Scoring</h2>
+        <dl class="spec">
+          <div><dt>Pace</dt><dd>10 points per second</dd></div>
+          <div><dt>Best</dt><dd>Saved on this device</dd></div>
+        </dl>
+      </section>
+
+      <button class="btn btn-primary" id="restart" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+        <span>Restart run</span>
+      </button>
+    </aside>
+  </main>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width;   // 480 (logical)
+  const H = canvas.height;  // 640 (logical)
+
+  const fieldEl = document.getElementById('field');
+  const scoreEl = document.getElementById('score');
+  const bestEl = document.getElementById('best');
+  const overlay = document.getElementById('overlay');
+  const finalScoreEl = document.getElementById('final-score');
+  const finalBestEl = document.getElementById('final-best');
+  const playAgainBtn = document.getElementById('play-again');
+  const restartBtns = [
+    document.getElementById('restart'),
+    document.getElementById('restart-compact'),
+  ].filter(Boolean);
+
+  // Canvas palette mirrors the stylesheet tokens
+  const COLORS = {
+    field: '#141513',
+    grid: 'rgba(241, 237, 226, 0.05)',
+    bone: '#F1EDE2',
+    ink: '#171614',
+    accent: '#DE3E1F',
+  };
+
+  const rand = (min, max) => min + Math.random() * (max - min);
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+  // ----- Player -----
+  const PLAYER = { w: 46, h: 46, speed: 470, followSpeed: 900 };
+  const player = { x: W / 2 - PLAYER.w / 2, y: H - 86, w: PLAYER.w, h: PLAYER.h };
+
+  // ----- Game state -----
+  const game = {
+    running: true,
+    elapsed: 0,
+    score: 0,
+    obstacles: [],
+    spawnTimer: 0,
+    nextSpawn: 0.55,
+    flash: 0,
+  };
+
+  let best = 0;
+  try {
+    best = Math.max(0, parseInt(localStorage.getItem('dodge-best') || '0', 10) || 0);
+  } catch (_) { /* storage unavailable — keep best in memory only */ }
+
+  // ----- Input state -----
+  const keys = { left: false, right: false };
+  let pointerTarget = null;
+  let pointerId = null;
+
+  let last = performance.now();
+  let shownScore = -1;
+  let resultTimer = 0;
+  let resultShown = false;
+
+  const RESULT_DELAY = 360; // ms of collision feedback before the result card
+
+  // ----- Helpers -----
+  function roundRect(x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+
+  // Axis-aligned bounding box collision
+  function hits(a, b) {
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+
+  function spawnObstacle() {
+    const w = rand(34, 74);
+    const h = rand(24, 42);
+    const x = rand(10, W - w - 10);
+    const t = Math.min(game.elapsed, 40);
+    const speed = Math.min(170 + t * 10, 420) + rand(0, 55);
+    game.obstacles.push({ x, y: -h - 8, w, h, speed });
+  }
+
+  // ----- State transitions -----
+  function reset() {
+    window.clearTimeout(resultTimer);
+    resultTimer = 0;
+    resultShown = false;
+
+    game.running = true;
+    game.elapsed = 0;
+    game.score = 0;
+    game.obstacles.length = 0;
+    game.spawnTimer = 0;
+    game.nextSpawn = 0.55;
+    game.flash = 0;
+
+    player.x = W / 2 - player.w / 2;
+    keys.left = keys.right = false;
+    pointerTarget = null;
+    pointerId = null;
+
+    overlay.classList.add('hidden');
+    fieldEl.classList.remove('is-hit');
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+
+    scoreEl.textContent = '0';
+    shownScore = 0;
+    bestEl.textContent = String(best);
+    last = performance.now();
+  }
+
+  function showResult() {
+    resultTimer = 0;
+    resultShown = true;
+    finalScoreEl.textContent = String(Math.floor(game.score));
+    finalBestEl.textContent = String(best);
+    overlay.classList.remove('hidden');
+    playAgainBtn.focus({ preventScroll: true });
+  }
+
+  function gameOver() {
+    game.running = false;
+    game.flash = 1;
+
+    const score = Math.floor(game.score);
+    if (score > best) {
+      best = score;
+      try { localStorage.setItem('dodge-best', String(best)); } catch (_) { /* ignore */ }
+    }
+
+    bestEl.textContent = String(best);
+    fieldEl.classList.add('is-hit');
+    resultTimer = window.setTimeout(showResult, RESULT_DELAY);
+  }
+
+  // ----- Update -----
+  function update(dt) {
+    if (!game.running) {
+      game.flash = Math.max(0, game.flash - dt * 3);
+      return;
+    }
+
+    game.elapsed += dt;
+    game.score += dt * 10;
+    const difficulty = Math.min(game.elapsed, 40);
+
+    // Player movement: keyboard takes priority over pointer drag
+    const dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    if (dir !== 0) {
+      pointerTarget = null;
+      player.x += dir * PLAYER.speed * dt;
+    } else if (pointerTarget !== null) {
+      const desired = pointerTarget - player.w / 2;
+      const maxStep = PLAYER.followSpeed * dt;
+      player.x += clamp(desired - player.x, -maxStep, maxStep);
+    }
+    player.x = clamp(player.x, 0, W - player.w);
+
+    // Spawn obstacles, faster over time
+    game.spawnTimer += dt;
+    if (game.spawnTimer >= game.nextSpawn) {
+      game.spawnTimer = 0;
+      game.nextSpawn = Math.max(0.4, rand(0.62, 0.95) - difficulty * 0.011);
+      spawnObstacle();
+    }
+
+    // Move obstacles and check collisions (slightly forgiving player hitbox)
+    const playerBox = { x: player.x + 4, y: player.y + 4, w: player.w - 8, h: player.h - 8 };
+    for (let i = game.obstacles.length - 1; i >= 0; i--) {
+      const o = game.obstacles[i];
+      o.y += o.speed * dt;
+
+      if (o.y > H + 30) {
+        game.obstacles.splice(i, 1);
+        continue;
+      }
+      if (hits(playerBox, o)) {
+        gameOver();
+        break;
+      }
+    }
+
+    const shown = Math.floor(game.score);
+    if (shown !== shownScore) {
+      shownScore = shown;
+      scoreEl.textContent = String(shown);
+    }
+  }
+
+  // ----- Draw -----
+  function draw() {
+    // Field surface
+    ctx.fillStyle = COLORS.field;
+    ctx.fillRect(0, 0, W, H);
+
+    // Static drafting grid
+    const gap = 40;
+    ctx.strokeStyle = COLORS.grid;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = gap; x < W; x += gap) {
+      ctx.moveTo(x + 0.5, 0);
+      ctx.lineTo(x + 0.5, H);
+    }
+    for (let y = gap; y < H; y += gap) {
+      ctx.moveTo(0, y + 0.5);
+      ctx.lineTo(W, y + 0.5);
+    }
+    ctx.stroke();
+
+    // Hazard blocks: vermilion with diagonal safety stripes
+    for (const o of game.obstacles) {
+      ctx.save();
+      roundRect(o.x, o.y, o.w, o.h, 2);
+      ctx.fillStyle = COLORS.accent;
+      ctx.fill();
+      ctx.clip();
+
+      ctx.strokeStyle = COLORS.field;
+      ctx.lineWidth = 4;
+      const pitch = 11;
+      for (let sx = o.x - o.h; sx < o.x + o.w + o.h; sx += pitch) {
+        ctx.beginPath();
+        ctx.moveTo(sx, o.y + o.h);
+        ctx.lineTo(sx + o.h, o.y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Player: ivory tile with a centred ink mark
+    const px = player.x;
+    const py = player.y;
+    const dead = !game.running;
+
+    ctx.fillStyle = dead ? COLORS.accent : COLORS.bone;
+    roundRect(px, py, player.w, player.h, 3);
+    ctx.fill();
+
+    const mark = 12;
+    ctx.fillStyle = dead ? COLORS.field : COLORS.ink;
+    ctx.fillRect(px + (player.w - mark) / 2, py + (player.h - mark) / 2, mark, mark);
+
+    // Brief collision tint
+    if (game.flash > 0) {
+      ctx.fillStyle = `rgba(222, 62, 31, ${(game.flash * 0.22).toFixed(3)})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  // ----- Main loop -----
+  function frame(now) {
+    const dt = Math.min(Math.max(now - last, 0) / 1000, 0.05);
+    last = now;
+    update(dt);
+    if (!resultShown) draw();
+    requestAnimationFrame(frame);
+  }
+
+  // ----- Keyboard input -----
+  window.addEventListener('keydown', (e) => {
+    const k = e.key;
+    if (k === 'ArrowLeft' || k === 'a' || k === 'A') {
+      keys.left = true;
+      e.preventDefault();
+    } else if (k === 'ArrowRight' || k === 'd' || k === 'D') {
+      keys.right = true;
+      e.preventDefault();
+    } else if (k === ' ' || k === 'Enter') {
+      e.preventDefault();
+      if (!game.running) reset();
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    const k = e.key;
+    if (k === 'ArrowLeft' || k === 'a' || k === 'A') keys.left = false;
+    if (k === 'ArrowRight' || k === 'd' || k === 'D') keys.right = false;
+  });
+
+  window.addEventListener('blur', () => {
+    keys.left = keys.right = false;
+  });
+
+  // ----- Pointer / touch input (drag to move) -----
+  function logicalX(e) {
+    const rect = canvas.getBoundingClientRect();
+    return ((e.clientX - rect.left) / rect.width) * W;
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!game.running) return;
+    e.preventDefault();
+    pointerId = e.pointerId;
+    try { canvas.setPointerCapture(pointerId); } catch (_) { /* ignore */ }
+    pointerTarget = logicalX(e);
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (!game.running || pointerTarget === null || e.pointerId !== pointerId) return;
+    pointerTarget = logicalX(e);
+  });
+
+  function endPointer(e) {
+    if (e.pointerId === pointerId) {
+      pointerId = null;
+      pointerTarget = null;
+    }
+  }
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
+
+  // ----- Buttons -----
+  playAgainBtn.addEventListener('click', reset);
+  restartBtns.forEach((btn) => btn.addEventListener('click', reset));
+
+  // ----- Go -----
+  reset();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
